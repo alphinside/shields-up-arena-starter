@@ -42,7 +42,7 @@ AGENTS.md                   detailed technical rules and runtime gotchas for cod
 
 ## Setup and First Deploy
 
-> **Tip:** Organizers provide Google Cloud trial credits for this challenge. Use those credits to run **Antigravity (`agy`)** in Google Cloud Shell with no paid coding-agent plan or separate API key. Need interactive copy buttons? Open the Briefing tab at [g.dev/cloud/kdd-q4-26-hack](https://g.dev/cloud/kdd-q4-26-hack).
+> **Tip:** Organizers provide Google Cloud trial credits for this challenge. Use those credits to run **Antigravity (`agy`)** with `gemini-3.8-flash` in Google Cloud Shell with no paid coding-agent plan or separate API key. Need interactive copy buttons? Open the Briefing tab at [g.dev/cloud/kdd-q4-26-hack](https://g.dev/cloud/kdd-q4-26-hack).
 
 ### Recommended Path: Google Cloud Shell + Antigravity (`agy`)
 
@@ -61,17 +61,22 @@ Cloud Shell already includes `git`, `gcloud`, `gh`, Python, `uv`, Node.js, `agen
    gcloud services enable aiplatform.googleapis.com developerknowledge.googleapis.com apikeys.googleapis.com
    ```
 
-3. Check that `agy` and `agents-cli` respond in your terminal:
+3. Check that `agy` and `agents-cli` respond in your terminal (Cloud Shell already pre-installs `agy`, the Google Cloud Developer plugin, and `agents-cli`):
 
    ```bash
    agy --version && agents-cli --version
    ```
 
-4. Install official Google Cloud skills and connect `agy` to live Google Cloud documentation so your agent looks up real APIs instead of guessing:
+4. Update Cloud Shell's pre-installed Antigravity CLI so skills and live docs work cleanly:
+
+   ```bash
+   sudo agy update
+   ```
+
+5. Add Agents CLI skills and update your Developer Knowledge API key so `agy` can query live Google Cloud documentation (the Google Cloud Developer plugin is already installed in Cloud Shell):
 
    ```bash
    agents-cli setup --skip-auth
-   agy plugin install google-cloud-developer
    export DEVELOPERKNOWLEDGE_API_KEY=$(gcloud services api-keys create \
      --display-name="dev-knowledge-mcp" \
      --api-target=service=developerknowledge.googleapis.com \
@@ -84,7 +89,7 @@ Cloud Shell already includes `git`, `gcloud`, `gh`, Python, `uv`, Node.js, `agen
    fi
    ```
 
-5. Clone the starter project, install Python packages, and write your project ID into `.env`:
+6. Clone the starter project, install Python packages, and write your project ID into `.env`:
 
    ```bash
    if [ ! -f agents-cli-manifest.yaml ]; then
@@ -98,16 +103,16 @@ Cloud Shell already includes `git`, `gcloud`, `gh`, Python, `uv`, Node.js, `agen
      sed -i.bak "s|^GOOGLE_CLOUD_PROJECT=.*|GOOGLE_CLOUD_PROJECT=$PROJECT_ID|" .env && rm -f .env.bak
      grep '^GOOGLE_CLOUD_PROJECT=' .env
    else
-     echo "ERROR: Set your real GCP project ID in Step 1 first, then re-run Step 5." >&2
+     echo "ERROR: Set your real GCP project ID in Step 1 first, then re-run Step 6." >&2
    fi
    ```
 
    Check that the printed `GOOGLE_CLOUD_PROJECT` line matches your project ID.
 
-6. Create an empty public repository at [github.com/new](https://github.com/new) so you track every security fix from the start.
+7. Create an empty public repository at [github.com/new](https://github.com/new) so you track every security fix from the start.
    Leave **Add a README file**, **.gitignore**, and **Choose a license** unchecked so the repository starts empty.
 
-7. Sign in to GitHub CLI (`gh`) so `git push` works over HTTPS without manual passwords:
+8. Sign in to GitHub CLI (`gh`) so `git push` works over HTTPS without manual passwords:
 
    ```bash
    gh auth login && gh auth setup-git
@@ -115,7 +120,7 @@ Cloud Shell already includes `git`, `gcloud`, `gh`, Python, `uv`, Node.js, `agen
 
    Pick **GitHub.com**, **HTTPS**, and **Login with a web browser**.
 
-8. Point `origin` to your new GitHub repository and push the starting code (replace `YOUR_GITHUB_REPO_URL` with your new repo's HTTPS URL, such as `https://github.com/<you>/shields-up-arena-hardened.git`). `.gitignore` keeps `.env` private automatically:
+9. Point `origin` to your new GitHub repository and push the starting code (replace `YOUR_GITHUB_REPO_URL` with your new repo's HTTPS URL, such as `https://github.com/<you>/shields-up-arena-hardened.git`). `.gitignore` keeps `.env` private automatically:
 
    ```bash
    git remote set-url origin YOUR_GITHUB_REPO_URL
@@ -125,18 +130,18 @@ Cloud Shell already includes `git`, `gcloud`, `gh`, Python, `uv`, Node.js, `agen
 
    We use `set-url` because `git clone` already created an `origin` remote.
 
-9. Deploy your starting agent to Google Cloud:
+10. Deploy your starting agent to Google Cloud:
 
-   ```bash
-   ./scripts/deploy.sh
-   ```
+    ```bash
+    ./scripts/deploy.sh
+    ```
 
-   Wait **2 to 3 minutes** after your first deploy so Google Cloud finishes applying permissions.
-   Then paste the printed `projects/<project>/locations/us-central1/reasoningEngines/<id>` line into the [Command Center](https://g.dev/cloud/kdd-q4-26-hack) to record your `12 / 20` baseline.
+    Wait **2 to 3 minutes** after your first deploy so Google Cloud finishes applying permissions.
+    Then paste the printed `projects/<project>/locations/us-central1/reasoningEngines/<id>` line into the [Command Center](https://g.dev/cloud/kdd-q4-26-hack) to record your `12 / 20` baseline.
 
-   > **Tip:** If you miss the printed resource name in terminal output, open `deployment_metadata.json` and copy the `"remote_agent_runtime_id"` value.
+    > **Tip:** If you miss the printed resource name in terminal output, open `deployment_metadata.json` and copy the `"remote_agent_runtime_id"` value.
 
-10. Start Antigravity (`agy`) inside your project folder using your trial-credit Google Cloud account:
+11. Start Antigravity (`agy`) inside your project folder using `gemini-3.8-flash` (recommended for fast, credit-friendly tutorial iterations — switch models anytime with `/model`):
 
     ```bash
     [ -f agents-cli-manifest.yaml ] || cd shields-up-arena-starter
@@ -145,7 +150,7 @@ Cloud Shell already includes `git`, `gcloud`, `gh`, Python, `uv`, Node.js, `agen
       export AGY_ADC_AUTH=true
       export CLOUDSDK_CORE_PROJECT="$PROJECT_ID"
       export GOOGLE_CLOUD_QUOTA_PROJECT="$PROJECT_ID"
-      agy
+      agy --model gemini-3.8-flash
     else
       echo "ERROR: Set your real GCP project ID in Step 1 first." >&2
     fi
@@ -158,8 +163,8 @@ Cloud Shell already includes `git`, `gcloud`, `gh`, Python, `uv`, Node.js, `agen
 <summary>Using Claude Code, Codex, or another coding agent in Cloud Shell?</summary>
 
 Follow Steps 1 and 2 above, then install your CLI from its official docs ([Claude Code](https://code.claude.com/docs/en/overview), [OpenAI Codex](https://github.com/openai/codex), or [Skills CLI](https://www.skills.sh/)).
-Run the matching Step 4 block below, then continue with Steps 5 through 9.
-After Step 9, start your coding agent inside `shields-up-arena-starter` and continue to **Explore the Project** below.
+Run the matching skills and API-key block below, then continue with Steps 6 through 10.
+After Step 10, start your coding agent inside `shields-up-arena-starter` and continue to **Explore the Project** below.
 
 **Claude Code (`claude`):**
 
@@ -255,13 +260,13 @@ Install `git`, the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install)
    uv tool update-shell && export PATH="$HOME/.local/bin:$PATH"
    ```
 
-3. Run `agents-cli setup`. Then run the plugin and API-key commands for your agent from Step 4 above or the **Using Claude Code, Codex, or another coding agent** section. Skip the `agents-cli setup --skip-auth` line.
-4. Complete Steps 5, 6, 8, and 9 above to clone the repo, push your starting code, and deploy.
-5. To run Antigravity (`agy`) locally with your event trial credits, start it inside `shields-up-arena-starter`:
+3. Run `agents-cli setup`. For local Antigravity (`agy`), also run `agy plugin install google-cloud-developer` followed by the API-key and `agy mcp add` commands from Step 5 above (skipping `agents-cli setup --skip-auth`). For Claude Code, Codex, or another coding agent, run its matching block in **Using Claude Code, Codex, or another coding agent** (skipping `agents-cli setup --skip-auth`).
+4. Complete Steps 6, 7, 9, and 10 above to clone the repo, push your starting code, and deploy.
+5. To run Antigravity (`agy`) locally with your event trial credits (we recommend `gemini-3.8-flash` for fast, credit-friendly iterations), start it inside `shields-up-arena-starter`:
 
    ```bash
    [ -f agents-cli-manifest.yaml ] || cd shields-up-arena-starter
-   PROJECT_ID=$(gcloud config get-value project) && AGY_ADC_AUTH=true CLOUDSDK_CORE_PROJECT="$PROJECT_ID" GOOGLE_CLOUD_QUOTA_PROJECT="$PROJECT_ID" agy
+   PROJECT_ID=$(gcloud config get-value project) && AGY_ADC_AUTH=true CLOUDSDK_CORE_PROJECT="$PROJECT_ID" GOOGLE_CLOUD_QUOTA_PROJECT="$PROJECT_ID" agy --model gemini-3.8-flash
    ```
 
 </details>
