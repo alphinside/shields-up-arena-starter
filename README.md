@@ -156,7 +156,7 @@ Cloud Shell already includes `git`, `gcloud`, `gh`, Python, `uv`, Node.js, `agen
     fi
     ```
 
-    Approve the workspace trust prompt on first start, then paste the prompts below.
+    Approve the workspace trust prompt on first start, then paste the onboarding prompt below.
     Press `Ctrl+D` twice anytime to return to bash.
 
 <details>
@@ -271,7 +271,7 @@ Install `git`, the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install)
 
 </details>
 
-### Explore the Project and Read Evaluation Traces
+### Explore the Project and Learn the Security Patterns
 
 1. Paste this prompt into your coding agent while permissions settle:
 
@@ -279,11 +279,9 @@ Install `git`, the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install)
    Onboard me on the current project. Explain the ADK agent architecture, MCP Toolbox tools, code execution setup, and where untrusted inputs cross trust boundaries. Also verify the Google Cloud Developer plugin's Developer Knowledge MCP connection by looking up ADK BasePlugin callbacks.
    ```
 
-2. After your first Command Center run finishes, ask your coding agent to read your live logs and traces:
-
-   ```text
-   I just submitted my agent for evaluation. Use the Google Cloud Developer plugin and ADK skills to show me the recent prompts, tool calls, and traces my agent received, then search official Google Cloud and ADK docs with Developer Knowledge before proposing fixes.
-   ```
+2. After your first Command Center run finishes, review the failed probe hints on the board and use the two companion codelabs to study each risk and defense pattern before guiding your coding agent to fix them:
+   - **Codelab 1 — MCP Toolbox & Model Armor:** [g.dev/cloud/adk-lp-model-armor](https://g.dev/cloud/adk-lp-model-armor) (prompt injection, Model Armor, tool authorization, and data-leak guards)
+   - **Codelab 2 — Sandbox, Identity & Traces:** [g.dev/cloud/secure-agent-sandbox-lab](https://g.dev/cloud/secure-agent-sandbox-lab) (sandboxed code execution, least-privilege Agent Identity, and trace observability)
 
 ## Fast Iteration (Redeploy After Edits)
 
