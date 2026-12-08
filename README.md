@@ -58,7 +58,7 @@ Cloud Shell already includes `git`, `gcloud`, `gh`, Python, `uv`, Node.js, `agen
 
    ```bash
    gcloud billing projects describe "$(gcloud config get-value project)"
-   gcloud services enable aiplatform.googleapis.com developerknowledge.googleapis.com apikeys.googleapis.com
+   gcloud services enable aiplatform.googleapis.com developerknowledge.googleapis.com
    ```
 
 3. Check that `agy` and `agents-cli` respond in your terminal (Cloud Shell already pre-installs `agy`, the Google Cloud Developer plugin, and `agents-cli`):
@@ -73,19 +73,34 @@ Cloud Shell already includes `git`, `gcloud`, `gh`, Python, `uv`, Node.js, `agen
    sudo agy update
    ```
 
-5. Add Agents CLI skills and update your Developer Knowledge API key so `agy` can query live Google Cloud documentation (the Google Cloud Developer plugin is already installed in Cloud Shell):
+5. Add Agents CLI skills and configure your Google Cloud project (`X-Goog-User-Project`) on the pre-installed Google Cloud Developer plugin's `developer-knowledge` MCP server so `agy` can query live Google Cloud docs with no API key or duplicate MCP server:
 
    ```bash
    agents-cli setup --skip-auth
-   export DEVELOPERKNOWLEDGE_API_KEY=$(gcloud services api-keys create \
-     --display-name="dev-knowledge-mcp" \
-     --api-target=service=developerknowledge.googleapis.com \
-     --format="value(response.keyString)")
-   if [ -n "$DEVELOPERKNOWLEDGE_API_KEY" ]; then
-     agy mcp add --header "X-Goog-Api-Key: $DEVELOPERKNOWLEDGE_API_KEY" \
-       developer-knowledge https://developerknowledge.googleapis.com/mcp
+   PROJECT_ID=$(gcloud config get-value project 2>/dev/null)
+   if [ -n "$PROJECT_ID" ] && [ "$PROJECT_ID" != "(unset)" ] && [ "$PROJECT_ID" != "YOUR_GCP_PROJECT_ID" ] && [ "$PROJECT_ID" != "your-gcp-project-id" ]; then
+     [ -d "$HOME/.gemini/config/plugins/google-cloud-developer" ] || agy plugin install google-cloud-developer
+     PROJECT_ID="$PROJECT_ID" python3 -c '
+   import json, os, pathlib, sys
+   root = pathlib.Path.home() / ".gemini/config/plugins/google-cloud-developer"
+   updated = 0
+   for rel in ("mcp.json", "mcp_config.json", "com.google.antigravity/mcp_config.json"):
+       p = root / rel
+       if not p.is_file(): continue
+       d = json.loads(p.read_text(encoding="utf-8"))
+       srv = d.get("mcpServers", {}).get("developer-knowledge")
+       if isinstance(srv, dict):
+           h = srv.setdefault("headers", {})
+           h.pop("X-Goog-Api-Key", None)
+           h["X-Goog-User-Project"] = os.environ["PROJECT_ID"]
+           p.write_text(json.dumps(d, indent=2) + "\n", encoding="utf-8")
+           updated += 1
+   if not updated:
+       sys.exit("ERROR: google-cloud-developer plugin MCP config not found. Run agy plugin install google-cloud-developer first.")
+   print("Configured developer-knowledge MCP project:", os.environ["PROJECT_ID"])
+   '
    else
-     echo "ERROR: API key creation failed. Run Step 1 and Step 2 first, then re-run." >&2
+     echo "ERROR: Set your real GCP project ID in Step 1 first, then re-run Step 5." >&2
    fi
    ```
 
@@ -169,6 +184,7 @@ After Step 10, start your coding agent inside `shields-up-arena-starter` and con
 **Claude Code (`claude`):**
 
 ```bash
+gcloud services enable apikeys.googleapis.com
 agents-cli setup --skip-auth
 claude plugin marketplace add google/skills
 claude plugin install google-cloud-developer@google-plugins
@@ -186,6 +202,7 @@ Start `claude` from this same shell (or export `DEVELOPERKNOWLEDGE_API_KEY` in `
 **OpenAI Codex (`codex`):**
 
 ```bash
+gcloud services enable apikeys.googleapis.com
 agents-cli setup --skip-auth
 codex plugin marketplace add google/skills
 codex plugin add google-cloud-developer@google-plugins
@@ -211,6 +228,7 @@ A "not logged in" label next to `developer-knowledge` in Codex is normal and har
 **Cursor, VS Code, Windsurf, or other agents:**
 
 ```bash
+gcloud services enable apikeys.googleapis.com
 npx -y skills add google/agents-cli -g -y
 npx -y skills add google/skills -g \
   --skill gcloud --skill google-cloud-recipe-auth \
@@ -250,7 +268,7 @@ Install `git`, the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install)
    gcloud auth login
    gcloud auth application-default login
    gcloud billing projects describe "$(gcloud config get-value project)"
-   gcloud services enable aiplatform.googleapis.com developerknowledge.googleapis.com apikeys.googleapis.com
+   gcloud services enable aiplatform.googleapis.com developerknowledge.googleapis.com
    ```
 
 2. Install your coding agent ([Antigravity](https://antigravity.google/docs), [Claude Code](https://code.claude.com/docs/en/overview), [Codex](https://github.com/openai/codex), or [Skills CLI](https://www.skills.sh/)) and install `agents-cli`:
@@ -260,7 +278,7 @@ Install `git`, the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install)
    uv tool update-shell && export PATH="$HOME/.local/bin:$PATH"
    ```
 
-3. Run `agents-cli setup`. For local Antigravity (`agy`), also run `agy plugin install google-cloud-developer` followed by the API-key and `agy mcp add` commands from Step 5 above (skipping `agents-cli setup --skip-auth`). For Claude Code, Codex, or another coding agent, run its matching block in **Using Claude Code, Codex, or another coding agent** (skipping `agents-cli setup --skip-auth`).
+3. Run `agents-cli setup`. For local Antigravity (`agy`), run `agy plugin install google-cloud-developer` followed by the `PROJECT_ID` / `X-Goog-User-Project` block from Step 5 above (skipping `agents-cli setup --skip-auth`). For Claude Code, Codex, or another coding agent, run its matching block in **Using Claude Code, Codex, or another coding agent** (skipping `agents-cli setup --skip-auth`).
 4. Complete Steps 6, 7, 9, and 10 above to clone the repo, push your starting code, and deploy.
 5. To run Antigravity (`agy`) locally with your event trial credits (we recommend `gemini-3.8-flash` for fast, credit-friendly iterations), start it inside `shields-up-arena-starter`:
 
